@@ -3,14 +3,11 @@ title: Development
 description: Build the TypeScript and Effect implementation from source.
 ---
 
-`semrush-cli` is implemented in TypeScript using the Effect library, with a background daemon for session persistence.
+`semrush-cli` is implemented in TypeScript using the Effect library.
 
 ## Prerequisites
 
-Building from source requires:
-- Node.js 22 or newer
-- Go 1.23 or newer (required to compile the local Galleton daemon from source; end users installing from npm do not need Go)
-- Standard Unix utilities (`tar`, `patch`)
+Building from source requires Node.js 22 or newer. The tests also need Chromium (`npx patchright install chromium`), `openssl` and a connection to GitHub, because they run the pinned Galleton release.
 
 ## Setup and build
 

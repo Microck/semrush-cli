@@ -3,7 +3,7 @@ title: Authentication
 description: Sign in, import sessions from existing browsers, and manage encrypted credentials.
 ---
 
-`semrush-cli` uses authenticated web sessions rather than developer API keys. Session state is managed by a background Galleton daemon and encrypted locally on disk.
+`semrush-cli` uses authenticated web sessions rather than developer API keys. Sessions are stored encrypted on your machine.
 
 ## Interactive login
 
@@ -15,7 +15,7 @@ semrush auth login
 semrush auth status --check --json
 ```
 
-The CLI opens a dedicated browser window to the Semrush sign-in page. Enter your credentials directly in the browser. Once sign-in succeeds, the CLI verifies the session, stores the encrypted session cookies in Galleton, and closes the browser window.
+The CLI opens a dedicated browser window to the Semrush sign-in page. Enter your credentials directly in the browser. Once sign-in succeeds, the CLI verifies the session, stores the encrypted session cookies, and closes the browser window.
 
 ## Importing an existing browser session
 
@@ -57,29 +57,26 @@ If Semrush redirects an authentication check to `/multilogin/`, multiple concurr
 
 ## Storage and security
 
-- **Encryption**: Sessions are stored in a local vault using AES-256-GCM encryption in `~/.local/share/semrush-cli/galleton`.
+- **Encryption**: Sessions are stored in a local vault using AES-256-GCM encryption. The vault is in `~/.config/galleton` on Linux, `~/Library/Application Support/galleton` on macOS and `%AppData%\galleton` on Windows.
 - **Ephemeral contexts**: Each command initializes a short-lived browser context from stored cookies. No persistent browser profile is modified on your system.
-- **Process isolation**: Only local processes authorized with the daemon API token can request sessions.
+- **Shared storage**: [Galleton](https://github.com/Microck/galleton) manages the vault. The CLI downloads it on first use, checks it against a pinned SHA-256, and starts it when needed. Other CLIs that use Galleton share the same vault, each with its own sessions.
 
-## Managing the daemon
+## Signing out
 
-Control the local session service directly:
+Remove the saved session from your machine:
 
 ```sh
 semrush auth logout
-semrush daemon stop
-semrush daemon start
 ```
 
-Logging out removes the CLI profile from Galleton without ending sessions in your regular web browsers.
+Signing out does not end sessions in your regular web browsers or affect other CLIs.
 
 ## Environment configuration
 
-Override default paths and endpoints using environment variables:
+Override defaults using environment variables:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `SEMRUSH_GALLETON_URL` | `http://127.0.0.1:8771` | Galleton daemon loopback API endpoint |
-| `SEMRUSH_GALLETON_TOKEN_FILE` | `~/.local/share/semrush-cli/galleton/api.token` | Path to local daemon API token |
+| `SEMRUSH_GALLETON_DIR` | The vault directory above | Separate session storage directory |
 | `SEMRUSH_SESSION` | `semrush-cli` | Named session identifier |
 | `SEMRUSH_BROWSER_EXECUTABLE` | Bundled Chromium | Path to custom Chromium binary |

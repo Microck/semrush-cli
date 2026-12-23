@@ -38,11 +38,11 @@ semrush keyword-overview --keyword 'email marketing'
 
 `semrush-cli` is the package. `semrush` is the command.
 
-`setup` downloads chromium and starts the bundled galleton session engine. npm users do not need python or go. if chromium needs system libraries on linux, run `npx patchright install-deps chromium`.
+`setup` downloads chromium and prepares the encrypted session storage. if chromium needs system libraries on linux, run `npx patchright install-deps chromium`.
 
 ### auth
 
-`semrush auth login` opens a browser. sign in there and the cli saves the session in galleton's encrypted vault. it does not ask for your password in the terminal.
+`semrush auth login` opens a browser. sign in there and the cli saves the session encrypted on your machine. it does not ask for your password in the terminal.
 
 already signed in through a browser with a local debugging port? import that session:
 
@@ -52,9 +52,9 @@ semrush auth status --check --json
 semrush doctor
 ```
 
-import does not start or stop your browser. `doctor` checks the session engine, browser and authenticated semrush connection. see [authentication](https://semrush.micr.dev/docs/authentication) for remote browsers and headless hosts.
+import does not start or stop your browser. `doctor` checks the saved session, browser and authenticated semrush connection. see [authentication](https://semrush.micr.dev/docs/authentication) for remote browsers and headless hosts.
 
-sign in or import again when your session expires. after a reboot, start the session engine with `semrush daemon start`. `semrush auth logout` forgets the cli's saved session without logging out your other browsers.
+sign in or import again when your session expires. `semrush auth logout` forgets the cli's saved session without logging out your other browsers.
 
 ## examples
 
@@ -194,7 +194,7 @@ node dist/cli.js --help
 npm run check
 ```
 
-session storage uses the published [`galleton` sdk](https://www.npmjs.com/package/galleton). source builds of the bundled daemon need go 1.23 or newer, `tar` and `patch`.
+[galleton](https://github.com/Microck/galleton) stores the session. the cli downloads the release pinned in `src/galleton.json` on first use and checks its sha-256. one galleton per user serves every cli that uses it.
 
 ## contributing
 

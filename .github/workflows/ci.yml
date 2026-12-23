@@ -14,10 +14,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.25'
-          cache: false
       - run: npm ci
       - run: npx patchright install --with-deps chromium
       - run: npm run check
@@ -58,5 +54,3 @@ jobs:
       - run: semrush domain-keywords --help
       - run: semrush reports --json
       - run: semrush setup
-      - run: semrush daemon stop
-        if: always()
