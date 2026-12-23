@@ -35,21 +35,19 @@ MCP resources. Only the completed archive is registered. Cancellation aborts
 active writers before the scope removes staging and partial output. Snapshot
 metadata is checked before and after downloads to reject a changed crawl.
 
-Galleton owns durable encrypted cookies. Its TypeScript SDK is the published, pinned `galleton@0.1.0` npm dependency. The npm package bundles platform builds of the pinned Galleton daemon plus the storage-only provider extension in `patches/galleton-static-provider.patch`.
+Galleton owns durable encrypted cookies. One daemon per OS user serves every CLI that uses Galleton. `src/galleton.json` pins the release and its SHA-256 checksums; the npm dependency `galleton` downloads, verifies and starts it, and registers the `semrush` provider. The daemon stops when idle and starts again on the next call. This repository contains no daemon code.
 
-## Storage-only Galleton provider
+## Storage-only provider
 
-Upstream Galleton `efe7b742536d6c118c37a269bf626c5927e2a1b9` requires a renewal adapter and schedules renewal immediately after import. Semrush's observed browser login has no proven HTTP renewal contract. A `/home/` request does not return replacement cookies and correctly fails Galleton's renewal-evidence check. Treating that request as renewal would misrepresent session validity.
+Semrush's observed browser login has no proven HTTP renewal contract. A `/home/` request does not return replacement cookies, so treating it as renewal would misrepresent session validity. The provider is therefore `static`: Galleton stores cookies, returns them only for `https://www.semrush.com`, saves the ones Semrush replaces, and never contacts Semrush by itself. Semrush validates account access before every report; expired sessions require a new login or import.
 
-The bundled daemon therefore adds one canonical `static` provider kind. It permits encrypted credential import, scoped header retrieval, cookie capture and explicit forgetting, with no automatic renewal. Static providers reject renewal configuration. Explicit refresh fails with `reauth_required`. The scheduler skips unscheduled sessions. Existing Galleton HTTP/OAuth semantics remain intact. Semrush validates account access before every report; expired sessions require a new login or import.
+## Logins from version 1.0.1 and earlier
 
-The patch includes a real Go integration test for import, origin restrictions, persistence, cookie rotation, explicit refresh refusal, and absence of network requests. The build runs the upstream core suite including this test before compiling platform binaries. No upstream repository is modified or published by this project.
-
-This is a current feature extension, not a compatibility shim or an alternate credential path. Remove the patch when an upstream Galleton revision supplies equivalent storage-only semantics and its tests pass here; update the SDK and daemon pin together. Do not revert to a fabricated renewal adapter.
+Those versions ran a private daemon in `~/.local/share/semrush-cli/galleton`. The first command that opens the default session storage stops that daemon, moves its login into the shared storage and deletes the directory. If a session cannot move, the command says so and keeps the directory. A later sign-in or logout deletes that session there too, so it cannot return. `moveOldLogin` and `forgetOldLogin` in `src/session-layer.ts` hold all of this and can be removed once users of those versions have upgraded.
 
 ## Trust boundaries
 
-Only fixed Semrush endpoints and catalog RPC methods are exposed. Mutations require explicit confirmation or a credential-free dry run before the browser is acquired. Users cannot supply a URL, auth field, JavaScript snippet or arbitrary RPC method. The local Galleton API is authenticated and loopback-only. CDP imports accept literal loopback HTTP origins. Durable state lives outside the repository. The CLI never exports browser cookies. MCP exposes only catalog research and account tools, not login or daemon management.
+Only fixed Semrush endpoints and catalog RPC methods are exposed. Mutations require explicit confirmation or a credential-free dry run before the browser is acquired. Users cannot supply a URL, auth field, JavaScript snippet or arbitrary RPC method. The local Galleton API is authenticated and loopback-only. CDP imports accept literal loopback HTTP origins. Durable state lives outside the repository. The CLI never exports browser cookies. MCP exposes only catalog research and account tools, not login or session storage management.
 
 Provider report data can contain nested objects and provider errors. Secret fields and known secret strings are redacted before output. Raw browser and SDK failures stop at their adapters. Account limits and permission errors remain failures, never empty datasets.
 

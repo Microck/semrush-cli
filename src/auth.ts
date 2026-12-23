@@ -1,3 +1,6 @@
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { Config, Effect, Option } from 'effect';
 import { chromium, type BrowserContext } from 'patchright';
 import { Sessions } from './session-service.js';
@@ -49,3 +52,8 @@ export const login = Effect.fn('Auth.login')(function* () {
   const status = yield* saveContext(context);
   return { logged_in: true, source: 'galleton', session: status.id };
 });
+
+export const installBrowser = Effect.fn('Browser.install')(() => Effect.tryPromise({
+  try: () => promisify(execFile)(process.execPath, [fileURLToPath(new URL('./cli.js', import.meta.resolve('patchright'))), 'install', 'chromium'], { timeout: 180000, maxBuffer: 1024 * 1024 }),
+  catch: () => new SessionError({ message: 'Chromium could not be installed. Check your connection and disk space, then run semrush setup again.' }),
+}));

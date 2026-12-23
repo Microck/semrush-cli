@@ -4,8 +4,7 @@ import { Effect } from 'effect';
 import type { Scope } from 'effect';
 import { reportResponseType, reports, version, previewMutation, type Query } from './report-parameters.js';
 import { Sessions } from './session-service.js';
-import { sessionsLive } from './session-layer.js';
-import { initializeDaemon, startDaemon, stopDaemon, installBrowser } from './daemon.js';
+import { newSessionsLive, sessionsLive } from './session-layer.js';
 import { Exports } from './exports.js';
 import { UsageError } from './errors.js';
 import { readFile } from 'node:fs/promises';
@@ -13,7 +12,7 @@ import { text as readText } from 'node:stream/consumers';
 import { addAbortSignal } from 'node:stream';
 
 const interruption = new AbortController();
-const cli = new Command().name('semrush').description('Semrush research through your signed-in account. CLI + MCP, powered by Effect and Galleton.').version(version).exitOverride().showHelpAfterError().option('--json', 'Emit compact JSON').option('--no-input', 'Never prompt for terminal input').option('--no-color', 'Disable terminal colors');
+const cli = new Command().name('semrush').description('Semrush research through your signed-in account. CLI + MCP.').version(version).exitOverride().showHelpAfterError().option('--json', 'Emit compact JSON').option('--no-input', 'Never prompt for terminal input').option('--no-color', 'Disable terminal colors');
 cli.addHelpText('after', '\nExamples:\n  semrush setup\n  semrush auth login\n  semrush domain-overview --domain openai.com --json\n  semrush keyword-magic --keyword "email marketing" --page-size 20 --json\n  semrush mcp\n\nDocumentation: https://semrush.micr.dev\n');
 
 function output<A>(value: A, command: Command): void {
@@ -103,17 +102,17 @@ for (const [name, definition] of Object.entries(reports)) {
   });
 }
 
-cli.command('setup').description('Install Chromium and initialize the private Galleton daemon').action((_options, command: Command) => execute(Effect.gen(function* () {
-  yield* initializeDaemon();
-  yield* installBrowser();
-  return { ...(yield* startDaemon()), next: 'semrush auth login' };
-}), command));
-const daemon = cli.command('daemon').description('Control the CLI-owned Galleton daemon');
-daemon.command('start').description('Start the private daemon').action((_options, command: Command) => execute(startDaemon(), command));
-daemon.command('stop').description('Gracefully stop the private daemon').action((_options, command: Command) => execute(stopDaemon(), command));
-const auth = cli.command('auth').description('Store and inspect your Semrush session in Galleton');
-auth.command('import').description('Import a signed-in local Chromium context').requiredOption('--cdp-url <url>', 'Loopback CDP URL, e.g. http://127.0.0.1:9234').action(async (options: { cdpUrl: string }, command: Command) => execute((await import('./auth.js')).importBrowser(options.cdpUrl).pipe(Effect.provide(sessionsLive)), command));
-auth.command('login').description('Sign in through an isolated visible Chromium window').action(async (_options, command: Command) => execute((await import('./auth.js')).login().pipe(Effect.provide(sessionsLive)), command));
+cli.command('setup').description('Download Chromium and prepare the session storage').action(async (_options, command: Command) => {
+  const { installBrowser } = await import('./auth.js');
+  await execute(Effect.gen(function* () {
+    yield* Sessions;
+    yield* installBrowser();
+    return { ready: true, next: 'semrush auth login' };
+  }).pipe(Effect.provide(newSessionsLive)), command);
+});
+const auth = cli.command('auth').description('Sign in and inspect your saved Semrush session');
+auth.command('import').description('Import a signed-in local Chromium context').requiredOption('--cdp-url <url>', 'Loopback CDP URL, e.g. http://127.0.0.1:9234').action(async (options: { cdpUrl: string }, command: Command) => execute((await import('./auth.js')).importBrowser(options.cdpUrl).pipe(Effect.provide(newSessionsLive)), command));
+auth.command('login').description('Sign in through an isolated visible Chromium window').action(async (_options, command: Command) => execute((await import('./auth.js')).login().pipe(Effect.provide(newSessionsLive)), command));
 auth.command('status').description('Show session metadata without credentials').option('--check', 'Verify the stored session against Semrush').action((options: { check?: boolean }, command: Command) => execute(Effect.gen(function* () {
   const status = yield* (yield* Sessions).status();
   let account: { readonly email: string | null } | undefined;
@@ -125,8 +124,8 @@ auth.command('status').description('Show session metadata without credentials').
   }
   return { logged_in: status.status === 'ready', source: 'galleton', ...status, session_valid: options.check ? true : undefined, account };
 }).pipe(Effect.provide(sessionsLive)), command));
-auth.command('logout').description('Forget this CLI session from Galleton').action((_options, command: Command) => execute(Effect.gen(function* () { yield* (yield* Sessions).forget(); return { logged_in: false, forgotten: true }; }).pipe(Effect.provide(sessionsLive)), command));
-cli.command('doctor').description('Check Galleton, browser and authenticated report access').action(async (_options, command: Command) => {
+auth.command('logout').description('Forget the saved session without signing out other browsers').action((_options, command: Command) => execute(Effect.gen(function* () { yield* (yield* Sessions).forget(); return { logged_in: false, forgotten: true }; }).pipe(Effect.provide(sessionsLive)), command));
+cli.command('doctor').description('Check the saved session, browser and authenticated report access').action(async (_options, command: Command) => {
   const { appLayer } = await import('./mcp.js');
   const { Semrush } = await import('./browser-service.js');
   const { parseReport } = await import('./validation.js');

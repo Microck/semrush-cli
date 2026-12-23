@@ -1,6 +1,5 @@
 {
   "ignorePatterns": [
-    "src/vendor/**",
     "tools/**",
     "docs-site/.next/**",
     "docs-site/.source/**"

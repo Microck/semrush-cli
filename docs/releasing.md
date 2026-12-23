@@ -1,13 +1,15 @@
 # Releasing
 
-Use Node.js 22+ and the repository's npm lockfile. Builds require Go 1.23+,
-`tar` and `patch`. Never put Semrush credentials in CI or a release archive.
+Use Node.js 22+ and the repository's npm lockfile. Tests need
+`openssl` and access to GitHub releases. Never put Semrush credentials in CI or a release archive.
 
 1. Update the version in `package.json` and run `npm install --package-lock-only`.
    The executable and MCP server derive their version from this manifest.
 2. Update any version-pinned `npx` examples in the README and MCP documentation.
-3. Run `npm run check`. It builds the executable and five daemon targets, runs the
-   Galleton core suite, and tests the real browser/session integration locally.
+3. Run `npm run check`. It builds the executable and tests the real browser and
+   session integration locally with the Galleton release in `src/galleton.json`.
+   To update Galleton, replace that file with the `galleton.json` of its release
+   and set the same version of the `galleton` npm dependency.
 4. Run `npm pack --ignore-scripts` and inspect its file list. Install the tarball
    into a temporary prefix and run its version, help and doctor commands.
 5. Commit and push the source. Require the CI source check, docs build and three

@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: Diagnose browser, daemon, session, and quota errors.
+description: Diagnose browser, session, and quota errors.
 ---
 
 `semrush-cli` writes diagnostics to standard error. Service, authentication and report failures exit with code 1. Invalid arguments exit with code 2.
@@ -15,19 +15,11 @@ semrush auth status --json
 semrush auth status --check --json
 ```
 
-## Daemon connection errors
+## Session storage errors
 
-If the CLI reports that Galleton is unreachable:
+`semrush setup` and signing in download the session storage from GitHub when it is missing. If that download fails, check your connection to `github.com` and retry. A download that does not match its checksum is never installed.
 
-1. Verify that the daemon is running:
-   ```sh
-   semrush daemon start
-   ```
-2. Inspect daemon logs for startup failures:
-   ```sh
-   cat ~/.local/share/semrush-cli/galleton/daemon.log
-   ```
-3. Check for port conflicts on `127.0.0.1:8771`. If another service occupies that port, stop it or configure `SEMRUSH_GALLETON_URL` to point to a distinct instance.
+For other session storage errors, retry the command, then sign in again with `semrush auth login`.
 
 ## Browser launch failures
 
@@ -76,7 +68,7 @@ To remove the CLI and local session data:
 
 ```sh
 semrush auth logout
-semrush daemon stop
 npm uninstall -g semrush-cli
-rm -rf ~/.local/share/semrush-cli
 ```
+
+The session storage stays, because other CLIs may use it. If none does, run `galleton service remove` and `galleton shutdown` with the program in its `bin` directory, then delete the [storage directory](/docs/authentication#storage-and-security).

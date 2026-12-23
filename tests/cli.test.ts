@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import { text as readText } from 'node:stream/consumers';
 const exec = promisify(execFile);
-const cli = (args: string[]) => exec(process.execPath, ['dist/cli.js', ...args], { env: { ...process.env, SEMRUSH_GALLETON_TOKEN_FILE: '/nonexistent-semrushtest-token' } });
+const cli = (args: string[]) => exec(process.execPath, ['dist/cli.js', ...args], { env: { ...process.env, SEMRUSH_GALLETON_DIR: '/nonexistent-semrushtest' } });
 
 test('file inputs preserve crawl text and keep passwords out of public dry runs', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'semrush-file-inputs-'));
@@ -29,13 +29,13 @@ test('file inputs preserve crawl text and keep passwords out of public dry runs'
 test('password input supports stdin and rejects an empty value before authentication', async () => {
   const args = ['dist/cli.js', 'audit-create', '--campaign-id', '123', '--domain', 'example.com', '--page-limit', '1', '--auth-enabled', '--auth-username', 'user', '--auth-password-file', '-', '--dry-run', '--json'];
   const result = await new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
-    const child = execFile(process.execPath, args, { env: { ...process.env, SEMRUSH_GALLETON_TOKEN_FILE: '/nonexistent-semrushtest-token' } }, (error, stdout, stderr) => error ? reject(error) : resolve({ stdout, stderr }));
+    const child = execFile(process.execPath, args, { env: { ...process.env, SEMRUSH_GALLETON_DIR: '/nonexistent-semrushtest' } }, (error, stdout, stderr) => error ? reject(error) : resolve({ stdout, stderr }));
     child.stdin?.end('private-stdin-password\r\n');
   });
   expect(JSON.parse(result.stdout).request.body.authPassword).toBe('[redacted]');
   expect(result.stdout + result.stderr).not.toContain('private-stdin-password');
   const empty = await new Promise<{ code: number | string; stdout: string; stderr: string }>((resolve, reject) => {
-    const child = execFile(process.execPath, args, { env: { ...process.env, SEMRUSH_GALLETON_TOKEN_FILE: '/nonexistent-semrushtest-token' } }, (error, stdout, stderr) => error?.code ? resolve({ code: error.code, stdout, stderr }) : reject(new Error('Empty password unexpectedly succeeded')));
+    const child = execFile(process.execPath, args, { env: { ...process.env, SEMRUSH_GALLETON_DIR: '/nonexistent-semrushtest' } }, (error, stdout, stderr) => error?.code ? resolve({ code: error.code, stdout, stderr }) : reject(new Error('Empty password unexpectedly succeeded')));
     child.stdin?.end('\n');
   });
   expect(empty).toMatchObject({ code: 2, stdout: '', stderr: expect.stringContaining('must NOT have fewer') });
@@ -54,7 +54,7 @@ test('Web Bot Auth JSON files and stdin keep all headers out of CLI previews', a
     for (const value of Object.values(credentials)) expect(saved.stdout + saved.stderr).not.toContain(value);
     const fromStdin = await new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
       const child = execFile(process.execPath, ['dist/cli.js', ...args, '-', '--dry-run', '--json'],
-        { env: { ...process.env, SEMRUSH_GALLETON_TOKEN_FILE: '/nonexistent-semrushtest-token' } },
+        { env: { ...process.env, SEMRUSH_GALLETON_DIR: '/nonexistent-semrushtest' } },
         (error, stdout, stderr) => error ? reject(error) : resolve({ stdout, stderr }));
       child.stdin?.end(JSON.stringify(credentials) + '\r\n');
     });
@@ -184,7 +184,7 @@ test('project writes require confirmation before credentials are loaded', async 
 
 
 test('MCP advertises write safety and previews without an authenticated runtime', async () => {
-  const transport = new StdioClientTransport({ command: process.execPath, args: ['dist/cli.js', 'mcp'], env: { ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined)), SEMRUSH_GALLETON_TOKEN_FILE: '/nonexistent-semrushtest-token' } });
+  const transport = new StdioClientTransport({ command: process.execPath, args: ['dist/cli.js', 'mcp'], env: { ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined)), SEMRUSH_GALLETON_DIR: '/nonexistent-semrushtest' } });
   const client = new Client({ name: 'semrush-cli-test', version: '1' });
   try {
     await client.connect(transport);
@@ -310,7 +310,7 @@ test('report recovery and PDF deletion preview native requests without authentic
 test('MCP previews report recovery and PDF deletion and requires explicit confirmation', async () => {
   const transport = new StdioClientTransport({ command: process.execPath, args: ['dist/cli.js', 'mcp'], env: {
     ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined)),
-    SEMRUSH_GALLETON_TOKEN_FILE: '/nonexistent-semrushtest-token',
+    SEMRUSH_GALLETON_DIR: '/nonexistent-semrushtest',
   } });
   const client = new Client({ name: 'report-recovery-test', version: '1' });
   try {

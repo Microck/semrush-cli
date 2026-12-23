@@ -4,13 +4,13 @@ The executable is `semrush`; the npm package is `semrush-cli`. Only `semrush` is
 
 - `semrush reports [--json]` lists the research reports and project operations.
 - `semrush <report-name> --<parameter> <value> [--json]` executes one report. Names and flags use hyphens. `semrush <report-name> --help` shows its complete schema-derived options. Objects and arrays use JSON. Report definitions live in `src/report-catalog.json`.
-- `semrush auth import --cdp-url http://127.0.0.1:9234` imports an authorized existing Chromium session into Galleton. No secret-valued command arguments. Import verifies the signed-in session before storing it. Reimport explicitly replaces the CLI's own session with revision checking.
-- `semrush auth login` opens an isolated visible browser, waits for sign-in, and stores its cookies in Galleton. Requires a graphical desktop.
-- `semrush auth status [--check] [--json]` shows Galleton metadata without credentials. `--check` verifies Semrush access and adds `account.email` from authenticated server metadata, or null when the provider omits it.
-- `semrush auth logout` forgets only the selected Galleton profile. It does not log out other browsers.
-- `semrush setup` installs Chromium. It also initializes and starts the private Galleton daemon.
+- `semrush auth import --cdp-url http://127.0.0.1:9234` imports and saves an authorized existing Chromium session. No secret-valued command arguments. Import verifies the signed-in session before storing it. Reimport explicitly replaces the CLI's own session with revision checking.
+- `semrush auth login` opens an isolated visible browser, waits for sign-in, and stores its cookies encrypted. Requires a graphical desktop.
+- `semrush auth status [--check] [--json]` shows session metadata without credentials. `--check` verifies Semrush access and adds `account.email` from authenticated server metadata, or null when the provider omits it.
+- `semrush auth logout` forgets only the selected session. It does not log out other browsers or affect other CLIs.
+- `semrush setup` installs Chromium and prepares the session storage.
 - `semrush mcp` runs the stdio MCP server. Stdout contains only protocol messages. MCP exposes the same operations and schemas. Mutations carry readOnlyHint=false and require confirm=true. Delete and leave carry destructiveHint=true. It cannot log in or change local configuration.
-- `semrush doctor [--json]` verifies Galleton, stored session, browser, and an authenticated account report. Success includes `account.email`; it does not infer a subscription tier from generic billing metadata.
+- `semrush doctor [--json]` verifies the session storage, stored session, browser, and an authenticated account report. Success includes `account.email`; it does not infer a subscription tier from generic billing metadata.
 
 A session check redirected to `/multilogin/` fails before a report is sent,
 with instructions to resolve the native session-confirmation page and reimport
@@ -19,9 +19,9 @@ redirects still fail as expired sessions. CLI and MCP share these checks.
 
 Successful reports are `{authenticated: true, report: <underscore_name>, data: ...}`. Raw report nesting and provider totals remain visible. Integers outside JavaScript's safe range become decimal strings. Credentials are removed recursively. JSON goes to stdout; human diagnostics and errors go to stderr. No prompts in report or MCP commands. Exit codes: 0 success, 1 service/authentication/report failure, 2 invalid usage, 130 interrupted CLI command. Report requests use the browser context's shared-cookie HTTP client with network retries disabled; repeated requests can consume account allowances. No automatic anonymous fallback.
 
-Configuration: `SEMRUSH_GALLETON_URL` (literal loopback HTTP, default `http://127.0.0.1:8771`), `SEMRUSH_GALLETON_TOKEN_FILE` (default `~/.local/share/semrush-cli/galleton/api.token`), `SEMRUSH_SESSION` (default `semrush-cli`), and `SEMRUSH_BROWSER_EXECUTABLE` (optional absolute Chromium path). Authentication is loaded from Galleton into a fresh, transient browser context for each CLI process or MCP server. No persistent plaintext cookie file. Cookie updates from the report browser are captured back into Galleton. Existing reference browser profiles and services are never modified.
+Configuration: `SEMRUSH_GALLETON_DIR` (default: the Galleton state directory shared by the user's CLIs), `SEMRUSH_SESSION` (default `semrush-cli`), and `SEMRUSH_BROWSER_EXECUTABLE` (optional absolute Chromium path). Authentication is loaded from Galleton into a fresh, transient browser context for each CLI process or MCP server. No persistent plaintext cookie file. Cookie updates from the report browser are captured back into Galleton. Existing reference browser profiles and services are never modified.
 
-Internal web endpoints may change. Account quotas, mobile/history permissions and product restrictions apply. Galleton cannot manufacture a renewal token. The bundled static Galleton provider stores cookies without automatic renewal. Semrush validates authentication before each report. Reimport or sign in again when the session expires. See `docs/architecture.md` for the documented daemon extension.
+Internal web endpoints may change. Account quotas, mobile/history permissions and product restrictions apply. Galleton cannot manufacture a renewal token. The `static` Galleton provider stores cookies without automatic renewal. Semrush validates authentication before each report. Reimport or sign in again when the session expires. Only `setup`, `auth login`, `auth import` and the one-time move of a login saved by version 1.0.1 or earlier download Galleton. Without it, other commands report that nobody is signed in. No command stops the shared daemon.
 
 ## Projects
 

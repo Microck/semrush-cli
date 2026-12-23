@@ -12,7 +12,7 @@ description: Install the CLI, pair your Semrush web account, and run your first 
 
 Interactive browser sign-in requires a graphical desktop. Headless servers can import an existing browser session instead (see [authentication](/docs/authentication)).
 
-The package includes precompiled Galleton daemon binaries for Linux (x64, arm64), macOS (Apple silicon, Intel), and Windows (x64). No Go compiler or Python installation is required.
+Linux (x64, arm64), macOS (Apple silicon, Intel) and Windows (x64) are supported.
 
 ## Quickstart
 
@@ -26,7 +26,7 @@ npm install -g semrush-cli
 
 ### 2. Initialize dependencies
 
-Download the headless browser and start the background session daemon:
+Download the headless browser and prepare the encrypted session storage:
 
 ```sh
 semrush setup
@@ -44,7 +44,7 @@ Complete sign-in in the browser window that opens. The CLI stores your session c
 
 ### 4. Verify your environment
 
-Check that the local daemon, browser, and session are operational:
+Check that the browser and session work:
 
 ```sh
 semrush doctor

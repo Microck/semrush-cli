@@ -8,19 +8,17 @@
   },
   "files": [
     "dist",
-    "src/vendor/GALLETON-LICENSE",
     "README.md",
     "LICENSE",
     "assets",
     "docs/architecture.md",
-    "src/vendor/README.md",
     "THIRD-PARTY-NOTICES.md"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsdown && node scripts/build-daemon.mjs",
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "oxlint src tests --deny-warnings",
@@ -43,7 +41,7 @@
     "ajv": "^8.17.1",
     "commander": "^14.0.0",
     "effect": "4.0.4",
-    "galleton": "0.1.0",
+    "galleton": "0.2.1",
     "json-bigint": "^1.0.0",
     "patchright": "1.64.0",
     "yazl": "3.3.1"
